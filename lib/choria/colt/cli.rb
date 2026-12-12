@@ -37,7 +37,7 @@ module Choria
           raise Thor::Error, 'Task name is required' if args.empty?
 
           input = extract_task_parameters_from_args(args)
-          raise Thor::Error, "Too many arguments: #{args}" unless args.count == 1
+          raise Thor::Error, "Too many arguments: #{args}" unless args.one?
 
           task_name = args.shift
           targets, targets_with_classes = extract_targets_and_filters_from_options
@@ -175,7 +175,7 @@ module Choria
             tasks.reject! { |_task, metadata| metadata['metadata']['private'] }
 
             task_name_max_size = 0
-            tasks.each { |task, _metadata| task_name_max_size = [task_name_max_size, task.size].max }
+            tasks.each_key { |task| task_name_max_size = [task_name_max_size, task.size].max }
 
             puts <<~OUTPUT
               #{pastel.title 'Tasks'}
@@ -207,7 +207,7 @@ module Choria
 
           def summarize(results)
             results_grouped_by_result_content = results.group_by { |result| result[:result] }
-            results_grouped_by_result_content.each do |_content, grouped_results|
+            results_grouped_by_result_content.each_value do |grouped_results|
               # Display each host
               grouped_results.each do |result|
                 $stdout.puts formatter.format(result).host

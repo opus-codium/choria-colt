@@ -32,7 +32,7 @@ module Choria
         true
       end
 
-      def self.is_thor_reserved_word?(word, type) # rubocop:disable Naming/PredicateName
+      def self.is_thor_reserved_word?(word, type) # rubocop:disable Naming/PredicatePrefix
         return false if word == 'run'
 
         super

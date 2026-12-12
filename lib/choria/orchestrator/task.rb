@@ -151,7 +151,7 @@ module Choria
 
         task_ids.compact!
         task_ids.uniq!
-        raise NotImplementedError, "Multiple task IDs: #{task_ids}" unless task_ids.count == 1
+        raise NotImplementedError, "Multiple task IDs: #{task_ids}" unless task_ids.one?
 
         @id = task_ids.first
       end

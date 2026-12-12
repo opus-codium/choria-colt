@@ -37,14 +37,6 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'tty-logger'
   spec.add_dependency 'tty-progressbar'
 
-  # spec.add_development_dependency 'byebug'
-  spec.add_development_dependency 'github_changelog_generator'
-  spec.add_development_dependency 'rake'
-  spec.add_development_dependency 'rspec'
-  spec.add_development_dependency 'rubocop'
-  spec.add_development_dependency 'rubocop-rake'
-  spec.add_development_dependency 'rubocop-rspec'
-
   # For more information and examples about making a new gem, check out our
   # guide at: https://bundler.io/guides/creating_gem.html
   spec.metadata['rubygems_mfa_required'] = 'true'

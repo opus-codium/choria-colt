@@ -35,7 +35,7 @@ RSpec.describe Choria::Orchestrator::Task do
   let(:orchestrator) do
     orchestrator = double('orchestrator')
     allow(orchestrator).to receive(:tasks_support) { tasks_support }
-    allow(orchestrator).to receive(:logger) { Logger.new '/dev/null' }
+    allow(orchestrator).to receive(:logger) { Logger.new File::NULL }
     orchestrator
   end
 
