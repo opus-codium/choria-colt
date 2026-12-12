@@ -140,6 +140,45 @@ RSpec.describe Choria::Orchestrator::Task do
     end
   end
 
+  context 'running a task on a node which does not respond' do
+    let(:nodes) { %w[vm001.example.com vm002.example.com] }
+    let(:stats) { double('stats') }
+    let(:rpc_client) do
+      rpc_client = double('rpc_client')
+      allow(rpc_client).to receive(:discover) { nodes }
+      allow(rpc_client).to receive(:stats) { stats }
+      rpc_client
+    end
+
+    def rpc_response(sender)
+      {
+        senderid: sender,
+        body: { statuscode: 0, statusmsg: 'OK', data: { task_id: '0123456789abcdef0123456789abcdef' } },
+      }
+    end
+
+    before do
+      allow(orchestrator).to receive(:rpc_client) { rpc_client }
+      allow(tasks_support).to receive(:task_metadata) { { 'metadata' => { 'parameters' => {} }, 'files' => [] } }
+    end
+
+    it 'does not start the task on the node which left the download unanswered' do
+      requests = []
+      allow(rpc_client).to receive(:custom_request) do |action, _args, targets, _filter, &block|
+        requests << [action, targets]
+        responding_targets = targets - ['vm002.example.com']
+        allow(stats).to receive(:noresponsefrom) { targets - responding_targets }
+        responding_targets.each { |target| block.call rpc_response(target) }
+      end
+
+      task.run
+
+      expect(requests).to eq [['download', nodes], ['run_no_wait', ['vm001.example.com']]]
+      expect(task.results.map { |result| [result[:sender], result[:statuscode]] }).to eq [['vm002.example.com', 5]]
+      expect(task.id).to eq '0123456789abcdef0123456789abcdef'
+    end
+  end
+
   context 'receiving RPC errors' do
     let(:dummy) { double('dummy') }
 

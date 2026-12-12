@@ -100,14 +100,19 @@ module Choria
       # Request the task status from the pending targets only, and give up on
       # the ones which left too many consecutive requests unanswered.
       def poll_status(missed_polls)
-        targets = @pending_targets.dup
-        self.rpc_results = rpc_client.custom_request('task_status', { task_id: @id }, targets, { 'identity' => targets }).map(&:results)
+        self.rpc_results = request_pending_targets('task_status', { task_id: @id }).map(&:results)
 
         unresponsive_targets = rpc_client.stats.noresponsefrom & @pending_targets
         missed_polls.select! { |target, _count| unresponsive_targets.include? target }
         unresponsive_targets.each { |target| missed_polls[target] += 1 }
 
         drop_unresponsive_targets(missed_polls.select { |_target, count| count >= MAX_MISSED_POLLS }.keys)
+      end
+
+      # Send the request to the pending targets only, whatever the RPC client discovered
+      def request_pending_targets(action, args, &block)
+        targets = @pending_targets.dup
+        rpc_client.custom_request(action, args, targets, { 'identity' => targets }, &block)
       end
 
       def drop_unresponsive_targets(targets)
@@ -130,8 +135,8 @@ module Choria
       end
 
       def _download
-        logger.info "Downloading task '#{name}' on #{rpc_client.discover.size} nodes…"
-        rpc_client.download(task: name, files: files, verbose: false) do |rpc_response|
+        logger.info "Downloading task '#{name}' on #{@pending_targets.size} nodes…"
+        request_pending_targets('download', { task: name, files: files }) do |rpc_response|
           process_rpc_response(rpc_response)
         end
         drop_unresponsive_targets(rpc_client.stats.noresponsefrom & @pending_targets)
@@ -140,9 +145,9 @@ module Choria
       end
 
       def _run_no_wait # rubocop:disable Metrics/AbcSize
-        logger.info "Starting task '#{name}' on #{rpc_client.discover.size} nodes…"
+        logger.info "Starting task '#{name}' on #{@pending_targets.size} nodes…"
         task_ids = []
-        rpc_client.run_no_wait(task: name, files: files, input: input.to_json, verbose: false) do |rpc_response|
+        request_pending_targets('run_no_wait', { task: name, files: files, input: input.to_json }) do |rpc_response|
           process_rpc_response(rpc_response)
           task_ids << rpc_response.task_id
         end
