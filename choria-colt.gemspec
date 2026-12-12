@@ -11,7 +11,7 @@ Gem::Specification.new do |spec|
   spec.summary = 'Bolt-like CLI to run Bolt tasks, through Choria'
   spec.description = 'Colt eases the Bolt tasks run through Choria'
   spec.homepage = 'https://github.com/opus-codium/choria-colt'
-  spec.required_ruby_version = '>= 2.5.0'
+  spec.required_ruby_version = '>= 3.3.0'
 
   spec.metadata['homepage_uri'] = spec.homepage
   spec.metadata['source_code_uri'] = 'https://github.com/opus-codium/choria-colt'

@@ -110,9 +110,9 @@ module Choria
       end
 
       # Send the request to the pending targets only, whatever the RPC client discovered
-      def request_pending_targets(action, args, &block)
+      def request_pending_targets(action, args, &)
         targets = @pending_targets.dup
-        rpc_client.custom_request(action, args, targets, { 'identity' => targets }, &block)
+        rpc_client.custom_request(action, args, targets, { 'identity' => targets }, &)
       end
 
       def drop_unresponsive_targets(targets)

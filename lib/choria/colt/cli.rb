@@ -139,7 +139,7 @@ module Choria
             parameters = args.grep(/^\w+=/)
             args.reject! { |arg| arg =~ /^\w+=/ }
 
-            parameters.map do |parameter|
+            parameters.to_h do |parameter|
               key, value = parameter.split('=', 2)
 
               # TODO: Convert to boolean only if the expected type of parameter is boolean
@@ -149,7 +149,7 @@ module Choria
               value = false if value == 'false'
 
               [key, value]
-            end.to_h
+            end
           end
 
           def extract_targets_and_filters_from_options

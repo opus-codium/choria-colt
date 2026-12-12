@@ -20,11 +20,11 @@ module Choria
       @orchestrator = Choria::Orchestrator.new logger: @logger
     end
 
-    def run_bolt_task(task_name, input: {}, targets: nil, targets_with_classes: nil, environment: 'production', &block)
+    def run_bolt_task(task_name, input: {}, targets: nil, targets_with_classes: nil, environment: 'production', &)
       logger.debug "Instantiate task '#{task_name}' and validate input"
       task = Choria::Orchestrator::Task.new(name: task_name, input: input, environment: environment, orchestrator: orchestrator)
 
-      task.on_result(&block) if block_given?
+      task.on_result(&) if block_given?
 
       orchestrator.run(task, targets: targets, targets_with_classes: targets_with_classes)
       task.wait
@@ -34,11 +34,11 @@ module Choria
       raise
     end
 
-    def wait_bolt_task(task_id, targets: nil, targets_with_classes: nil, &block)
+    def wait_bolt_task(task_id, targets: nil, targets_with_classes: nil, &)
       orchestrator.discover(targets: targets, targets_with_classes: targets_with_classes)
 
       task = Choria::Orchestrator::Task.new(id: task_id, orchestrator: orchestrator)
-      task.on_result(&block) if block_given?
+      task.on_result(&) if block_given?
       task.wait
       task.results
     rescue Choria::Orchestrator::Error => e
@@ -53,12 +53,12 @@ module Choria
         task['name']
       end
 
-      tasks_names.map do |task_name|
+      tasks_names.to_h do |task_name|
         metadata = cache.fetch(task_name, force: force_cache_refresh) do
           task_metadata(task_name, environment)
         end
         [task_name, metadata]
-      end.to_h
+      end
     end
 
     private
