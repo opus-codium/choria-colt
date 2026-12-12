@@ -33,6 +33,8 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'deep_merge'
   spec.add_dependency 'pastel'
   spec.add_dependency 'puppet'
+  # Required by puppet, and not a default gem anymore starting from Ruby 3.4
+  spec.add_dependency 'syslog'
   spec.add_dependency 'thor'
   spec.add_dependency 'tty-logger'
   spec.add_dependency 'tty-progressbar'
