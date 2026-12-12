@@ -102,7 +102,7 @@ module Choria
               $stdout.puts formatter.format(result)
             end
           when 'summary'
-            show_summarized_status(task_id, targets: targets, targets_with_classes: targets_with_classes)
+            results = show_summarized_status(task_id, targets: targets, targets_with_classes: targets_with_classes)
           end
 
           File.write 'last_run.json', JSON.pretty_generate(results)
@@ -230,6 +230,8 @@ module Choria
 
             puts "\nSummary:"
             summarize(results)
+
+            results
           end
 
           def pastel
