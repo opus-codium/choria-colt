@@ -61,7 +61,11 @@ module Choria
     end
 
     def rpc_client
-      @rpc_client ||= rpcclient('bolt_tasks', options: {})
+      @rpc_client ||= rpcclient('bolt_tasks', options: {}).tap do |client|
+        # The aggregated summaries are not used, and the average runtime one
+        # logs a 'divided by 0' error each time no node responds.
+        client.ddl.action_interface('task_status').delete(:aggregate)
+      end
     end
   end
 end
