@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.9.0](https://github.com/opus-codium/choria-colt/tree/v0.9.0) (2026-12-12)
+
+[Full Changelog](https://github.com/opus-codium/choria-colt/compare/v0.8.1...v0.9.0)
+
+**Merged pull requests:**
+
+- Stop waiting for nodes which do not respond [\#36](https://github.com/opus-codium/choria-colt/pull/36) ([neomilium](https://github.com/neomilium))
+
 ## [v0.8.1](https://github.com/opus-codium/choria-colt/tree/v0.8.1) (2024-10-29)
 
 [Full Changelog](https://github.com/opus-codium/choria-colt/compare/v0.8.0...v0.8.1)
