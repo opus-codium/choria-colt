@@ -1,3 +1,5 @@
+require 'fileutils'
+
 module Choria
   class Colt
     module Debugger

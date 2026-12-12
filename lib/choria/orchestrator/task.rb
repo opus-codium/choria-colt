@@ -2,6 +2,7 @@ require_relative 'task/result_set'
 
 require 'active_support'
 require 'active_support/core_ext/hash/indifferent_access'
+require 'time'
 
 require 'choria/colt/debugger'
 
