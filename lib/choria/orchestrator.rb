@@ -1,4 +1,17 @@
 require 'English'
+require 'openssl'
+
+# choria-mcorpc-support < 2.28 (the only versions available for Ruby < 3.4)
+# alters the default SSL parameters in place, while the openssl gem freezes
+# them from 4.0 on: hand it an unfrozen copy.
+# TODO: Remove when Ruby < 3.4 is no longer supported
+mcorpc_version = Gem.loaded_specs['choria-mcorpc-support']&.version
+if OpenSSL::SSL::SSLContext::DEFAULT_PARAMS.frozen? && (mcorpc_version.nil? || mcorpc_version < Gem::Version.new('2.28'))
+  default_params = OpenSSL::SSL::SSLContext::DEFAULT_PARAMS.transform_values { |value| value.is_a?(String) ? value.dup : value }
+  OpenSSL::SSL::SSLContext.send(:remove_const, :DEFAULT_PARAMS)
+  OpenSSL::SSL::SSLContext.const_set(:DEFAULT_PARAMS, default_params)
+end
+
 require 'mcollective'
 
 module Choria
@@ -61,7 +74,11 @@ module Choria
     end
 
     def rpc_client
-      @rpc_client ||= rpcclient('bolt_tasks', options: {})
+      @rpc_client ||= rpcclient('bolt_tasks', options: {}).tap do |client|
+        # The aggregated summaries are not used, and the average runtime one
+        # logs a 'divided by 0' error each time no node responds.
+        client.ddl.action_interface('task_status').delete(:aggregate)
+      end
     end
   end
 end

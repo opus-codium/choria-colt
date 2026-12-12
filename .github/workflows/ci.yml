@@ -18,7 +18,7 @@ jobs:
       - name: Setup ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: 3.0
+          ruby-version: "3.3"
           bundler-cache: true
       - name: Run static code analysis
         run: bundle exec rubocop
@@ -28,9 +28,8 @@ jobs:
     strategy:
       matrix:
         ruby:
-          - "2.6"
-          - "2.7"
-          - "3.0"
+          - "3.3"
+          - "3.4"
     name: Ruby ${{ matrix.ruby }}
     steps:
       - uses: actions/checkout@v2

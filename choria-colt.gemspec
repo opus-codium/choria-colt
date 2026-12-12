@@ -11,7 +11,7 @@ Gem::Specification.new do |spec|
   spec.summary = 'Bolt-like CLI to run Bolt tasks, through Choria'
   spec.description = 'Colt eases the Bolt tasks run through Choria'
   spec.homepage = 'https://github.com/opus-codium/choria-colt'
-  spec.required_ruby_version = '>= 2.5.0'
+  spec.required_ruby_version = '>= 3.3.0'
 
   spec.metadata['homepage_uri'] = spec.homepage
   spec.metadata['source_code_uri'] = 'https://github.com/opus-codium/choria-colt'
@@ -33,17 +33,11 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'deep_merge'
   spec.add_dependency 'pastel'
   spec.add_dependency 'puppet'
+  # Required by puppet, and not a default gem anymore starting from Ruby 3.4
+  spec.add_dependency 'syslog'
   spec.add_dependency 'thor'
   spec.add_dependency 'tty-logger'
   spec.add_dependency 'tty-progressbar'
-
-  # spec.add_development_dependency 'byebug'
-  spec.add_development_dependency 'github_changelog_generator'
-  spec.add_development_dependency 'rake'
-  spec.add_development_dependency 'rspec'
-  spec.add_development_dependency 'rubocop'
-  spec.add_development_dependency 'rubocop-rake'
-  spec.add_development_dependency 'rubocop-rspec'
 
   # For more information and examples about making a new gem, check out our
   # guide at: https://bundler.io/guides/creating_gem.html

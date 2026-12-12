@@ -37,7 +37,7 @@ module Choria
           raise Thor::Error, 'Task name is required' if args.empty?
 
           input = extract_task_parameters_from_args(args)
-          raise Thor::Error, "Too many arguments: #{args}" unless args.count == 1
+          raise Thor::Error, "Too many arguments: #{args}" unless args.one?
 
           task_name = args.shift
           targets, targets_with_classes = extract_targets_and_filters_from_options
@@ -102,7 +102,7 @@ module Choria
               $stdout.puts formatter.format(result)
             end
           when 'summary'
-            show_summarized_status(task_id, targets: targets, targets_with_classes: targets_with_classes)
+            results = show_summarized_status(task_id, targets: targets, targets_with_classes: targets_with_classes)
           end
 
           File.write 'last_run.json', JSON.pretty_generate(results)
@@ -139,7 +139,7 @@ module Choria
             parameters = args.grep(/^\w+=/)
             args.reject! { |arg| arg =~ /^\w+=/ }
 
-            parameters.map do |parameter|
+            parameters.to_h do |parameter|
               key, value = parameter.split('=', 2)
 
               # TODO: Convert to boolean only if the expected type of parameter is boolean
@@ -149,7 +149,7 @@ module Choria
               value = false if value == 'false'
 
               [key, value]
-            end.to_h
+            end
           end
 
           def extract_targets_and_filters_from_options
@@ -175,7 +175,7 @@ module Choria
             tasks.reject! { |_task, metadata| metadata['metadata']['private'] }
 
             task_name_max_size = 0
-            tasks.each { |task, _metadata| task_name_max_size = [task_name_max_size, task.size].max }
+            tasks.each_key { |task| task_name_max_size = [task_name_max_size, task.size].max }
 
             puts <<~OUTPUT
               #{pastel.title 'Tasks'}
@@ -207,7 +207,7 @@ module Choria
 
           def summarize(results)
             results_grouped_by_result_content = results.group_by { |result| result[:result] }
-            results_grouped_by_result_content.each do |_content, grouped_results|
+            results_grouped_by_result_content.each_value do |grouped_results|
               # Display each host
               grouped_results.each do |result|
                 $stdout.puts formatter.format(result).host
@@ -230,6 +230,8 @@ module Choria
 
             puts "\nSummary:"
             summarize(results)
+
+            results
           end
 
           def pastel

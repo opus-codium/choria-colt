@@ -11,3 +11,6 @@
 /pkg/
 /spec/reports/
 /tmp/
+/colt-debug/
+/colt-debug.log
+/last_run.json

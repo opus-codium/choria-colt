@@ -2,6 +2,7 @@ require_relative 'task/result_set'
 
 require 'active_support'
 require 'active_support/core_ext/hash/indifferent_access'
+require 'time'
 
 require 'choria/colt/debugger'
 
@@ -10,6 +11,11 @@ module Choria
     class Task
       class Error < Orchestrator::Error; end
       class NoNodesLeftError < Error; end
+
+      # Seconds to wait between two status requests
+      STATUS_POLL_INTERVAL = 1
+      # Number of consecutive status requests a node can leave unanswered before giving up on it
+      MAX_MISSED_POLLS = 3
 
       attr_reader :id, :name, :input, :environment
 
@@ -40,7 +46,8 @@ module Choria
       def run
         raise Error, 'Unable to run a task by ID' if name.nil?
 
-        @pending_targets = rpc_client.discover
+        # Work on a copy: the RPC client caches (and reuses) the discovered nodes
+        @pending_targets = rpc_client.discover.dup
         _download
         _run_no_wait
       end
@@ -49,10 +56,11 @@ module Choria
         raise Error, 'Task ID is required!' if @id.nil?
 
         logger.info "Waiting task #{@id} results…"
-        @rpc_results = []
-        loop do
-          self.rpc_results = rpc_client.task_status(task_id: @id).map(&:results)
-          break if @pending_targets.empty?
+        @pending_targets ||= rpc_client.discover.dup
+        missed_polls = Hash.new(0)
+        until @pending_targets.empty?
+          poll_status(missed_polls)
+          sleep STATUS_POLL_INTERVAL unless @pending_targets.empty?
         end
       end
 
@@ -89,6 +97,34 @@ module Choria
         end
       end
 
+      # Request the task status from the pending targets only, and give up on
+      # the ones which left too many consecutive requests unanswered.
+      def poll_status(missed_polls)
+        self.rpc_results = request_pending_targets('task_status', { task_id: @id }).map(&:results)
+
+        unresponsive_targets = rpc_client.stats.noresponsefrom & @pending_targets
+        missed_polls.select! { |target, _count| unresponsive_targets.include? target }
+        unresponsive_targets.each { |target| missed_polls[target] += 1 }
+
+        drop_unresponsive_targets(missed_polls.select { |_target, count| count >= MAX_MISSED_POLLS }.keys)
+      end
+
+      # Send the request to the pending targets only, whatever the RPC client discovered
+      def request_pending_targets(action, args, &)
+        targets = @pending_targets.dup
+        rpc_client.custom_request(action, args, targets, { 'identity' => targets }, &)
+      end
+
+      def drop_unresponsive_targets(targets)
+        targets.each do |target|
+          logger.warn "No response from '#{target}', giving up on it"
+
+          @pending_targets.delete target
+          result_set.pending_count = @pending_targets.count
+          result_set.integrate_no_response target
+        end
+      end
+
       def process_rpc_response(rpc_response)
         rpc_response.extend Orchestrator::RpcResponse
         logger.debug "  RPC Response: '#{rpc_response}'"
@@ -99,26 +135,28 @@ module Choria
       end
 
       def _download
-        logger.info "Downloading task '#{name}' on #{rpc_client.discover.size} nodes…"
-        rpc_client.download(task: name, files: files, verbose: false) do |rpc_response|
+        logger.info "Downloading task '#{name}' on #{@pending_targets.size} nodes…"
+        request_pending_targets('download', { task: name, files: files }) do |rpc_response|
           process_rpc_response(rpc_response)
         end
+        drop_unresponsive_targets(rpc_client.stats.noresponsefrom & @pending_targets)
 
         raise NoNodesLeftError, "No nodes left to continue after 'download' action" if @pending_targets.empty?
       end
 
       def _run_no_wait # rubocop:disable Metrics/AbcSize
-        logger.info "Starting task '#{name}' on #{rpc_client.discover.size} nodes…"
+        logger.info "Starting task '#{name}' on #{@pending_targets.size} nodes…"
         task_ids = []
-        rpc_client.run_no_wait(task: name, files: files, input: input.to_json, verbose: false) do |rpc_response|
+        request_pending_targets('run_no_wait', { task: name, files: files, input: input.to_json }) do |rpc_response|
           process_rpc_response(rpc_response)
           task_ids << rpc_response.task_id
         end
+        drop_unresponsive_targets(rpc_client.stats.noresponsefrom & @pending_targets)
         raise NoNodesLeftError, "No nodes left to continue after 'run_no_wait' action" if @pending_targets.empty?
 
         task_ids.compact!
         task_ids.uniq!
-        raise NotImplementedError, "Multiple task IDs: #{task_ids}" unless task_ids.count == 1
+        raise NotImplementedError, "Multiple task IDs: #{task_ids}" unless task_ids.one?
 
         @id = task_ids.first
       end

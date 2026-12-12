@@ -20,6 +20,10 @@ module Choria
           integrate_result(result)
         end
 
+        def integrate_no_response(sender)
+          integrate_result({ sender: sender, statuscode: 5, statusmsg: 'No response from node', data: {} })
+        end
+
         def integrate_result(result)
           structured_result = Choria::Colt::DataStructurer.structure(result).with_indifferent_access
           @results << structured_result
